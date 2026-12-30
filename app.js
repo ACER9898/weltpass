@@ -120,11 +120,20 @@ function stempel(k, kl = '') {
 
 /* ---------- Souvenirs: gehören zum Stempel, deshalb kein eigener Speicher ---------- */
 const andenken = k => `<svg class="andenken" viewBox="-4 -4 108 108" aria-hidden="true">${SOUVENIR[k][3]}</svg>`;
-const inKollektion = c => KEYS.filter(k => SOUVENIR[k][0] == c);
-const komplett = c => inKollektion(c).every(k => stand[k]);
 
 // Fenster über der Sammlung: schließen führt genau dorthin zurück, wo man war.
 const fenster = document.body.appendChild(Object.assign(document.createElement('dialog'), {className: 'fenster'}));
+// Klappfelder in Reisepass und Sammlung: anfangs zu, was offen ist, bleibt bis zum Beenden offen.
+const aufgeklappt = new Set();
+const klappfeld = (id, titel, zahl, inhalt) => `<details class="koll" data-klapp="${id}"${aufgeklappt.has(id) ? ' open' : ''}><summary><h2>${titel}</h2><span>${zahl}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>${inhalt}</details>`;
+// Reisepass und Sammlung teilen sich dieselben Kontinente in derselben Reihenfolge.
+const inKontinent = c => KEYS.filter(k => kontinent(k) == c);
+const jeKontinent = (art, inhalt) => Object.keys(SICHT).map(c => { const a = inKontinent(c); return klappfeld(art + c, c, `${a.filter(k => stand[k]).length} von ${a.length}`, inhalt(a)); }).join('');
+app.addEventListener('click', e => {
+  const d = e.target.closest('summary')?.parentElement; if (!d) return;
+  e.preventDefault(); d.open = !d.open; aufgeklappt[d.open ? 'add' : 'delete'](d.dataset.klapp);
+  const y = d.getBoundingClientRect().top - app.getBoundingClientRect().top; if (!d.open && y < 0) app.scrollTop += y - 12;
+});
 fenster.setAttribute('aria-labelledby', 'fenstertitel');
 fenster.addEventListener('click', e => { if (e.target == fenster) fenster.close(); });
 function zeigeSouvenir(k) {
@@ -211,17 +220,16 @@ const V = {
     ${a != null ? `<div class="auf" aria-live="polite"><h3>${a == 0 ? 'Richtig!' : 'Leider falsch.'}</h3><p style="margin:4px 0 16px">${d[6]}</p><button class="btn" id="naechste" data-do="naechste" style="width:100%">${q.i == q.f.length - 1 ? 'Ergebnis ansehen' : 'Nächste Frage'}</button></div>` : ''}</div></div>`; },
 
   ende: () => { const q = S.q, r = q.a.filter(x => x == 0).length, m = q.m, ok = r >= MED[m].ab, l = LAENDER[S.k];
-    return `<div class="papier" ${farben(S.k)}><div class="seite ende">${ok ? `<h1>${l.n} ${['NLD', 'USA', 'PHL', 'ARE', 'MDV', 'SYC', 'BHS', 'ATG', 'KNA', 'VCT', 'TTO', 'MHL', 'SLB', 'COM'].includes(S.k) ? 'sind' : 'ist'} gestempelt!</h1><div class="gross">${stempel(S.k, 'schlag')}</div><p>${r} von ${q.f.length} richtig. Das Land leuchtet jetzt auf deiner Weltkarte.</p><p class="feuer">${FLAMME}<b>${tageText(streak().n)} Streak</b></p>${S.q.neu ? `<button class="fund auf" data-go="sammlung">${andenken(S.k)}<span><b>${SOUVENIR[S.k][1]}</b>${komplett(SOUVENIR[S.k][0]) ? `Kollektion komplett! Du bist jetzt ${KOLLEKTION[SOUVENIR[S.k][0]].titel}.` : 'Neues Souvenir für deine Sammlung.'}</span></button>` : ''}
+    return `<div class="papier" ${farben(S.k)}><div class="seite ende">${ok ? `<h1>${l.n} ${['NLD', 'USA', 'PHL', 'ARE', 'MDV', 'SYC', 'BHS', 'ATG', 'KNA', 'VCT', 'TTO', 'MHL', 'SLB', 'COM'].includes(S.k) ? 'sind' : 'ist'} gestempelt!</h1><div class="gross">${stempel(S.k, 'schlag')}</div><p>${r} von ${q.f.length} richtig. Das Land leuchtet jetzt auf deiner Weltkarte.</p><p class="feuer">${FLAMME}<b>${tageText(streak().n)} Streak</b></p>${S.q.neu ? `<button class="fund auf" data-go="sammlung">${andenken(S.k)}<span><b>${SOUVENIR[S.k][1]}</b>${inKontinent(kontinent(S.k)).every(k => stand[k]) ? `Alle Souvenirs aus ${kontinent(S.k)} gefunden!` : 'Neues Souvenir für deine Sammlung.'}</span></button>` : ''}
       <div class="reihe"><button class="btn" data-go="karte" data-zoom="${S.k}">Auf der Karte ansehen</button>${stand[S.k].m < 3 ? `<button class="btn hell" data-quiz="${stand[S.k].m + 1}">${MED[stand[S.k].m + 1].n} versuchen</button>` : ''}<button class="btn hell" data-go="reise">Weiterreisen</button></div>`
       : `<h1>Fast! Noch kein Stempel.</h1><p>${r} von ${q.f.length} richtig, du brauchst ${MED[m].ab}. Du darfst es sofort nochmal versuchen.</p><div class="reihe"><button class="btn" data-quiz="${m}">Nochmal versuchen</button><button class="btn hell" data-tour="${S.k}">Rundgang wiederholen</button></div>`}</div></div>`; },
 
   pass: () => `<div class="papier rosa"><div class="seite"><h1>Reisepass</h1><p>${geschafft()} von ${WELT.filter(x => x.c).length} Ländern der Welt gestempelt. Tippe auf ein Feld, um hinzureisen.</p>
-    ${Object.keys(SICHT).map(c => { const a = KEYS.filter(k => kontinent(k) == c); return a.length ? `<section class="koll"><div class="kollkopf"><h2>${c}</h2><span>${a.filter(k => stand[k]).length} von ${a.length}</span></div><div class="visa">${a.map(k => stand[k] ? `<button data-tour="${k}" ${farben(k)}>${stempel(k)}</button>` : `<button class="leer" data-tour="${k}"><b${/\S{14}/.test(LAENDER[k].n) ? ' style="font-size:16px"' : ''}>${LAENDER[k].n}</b><span>Visum offen</span></button>`).join('')}</div></section>` : ''; }).join('')}
+    ${jeKontinent('pass-', a => `<div class="visa">${a.map(k => stand[k] ? `<button data-tour="${k}" ${farben(k)}>${stempel(k)}</button>` : `<button class="leer" data-tour="${k}"><b${/\S{14}/.test(LAENDER[k].n) ? ' style="font-size:16px"' : ''}>${LAENDER[k].n}</b><span>Visum offen</span></button>`).join('')}</div>`)}
     <p class="mrz" aria-hidden="true">P&lt;WELT&lt;&lt;REISEND&lt;&lt;${KEYS.filter(k => stand[k]).join('&lt;')}${'&lt;'.repeat(50)}</p></div></div>`,
 
   sammlung: () => `<div class="papier flieder"><div class="seite"><h1>Sammlung</h1><p>${geschafft()} von ${KEYS.length} Souvenirs. Jeder erste Stempel bringt eins mit, bei Gold glänzt es.</p>
-    ${Object.entries(KOLLEKTION).map(([c, x]) => { const a = inKollektion(c), h = a.filter(k => stand[k]).length; return `<section class="koll"><div class="kollkopf"><h2>${x.n}</h2><span>${h == a.length ? `Titel: ${x.titel}` : `${h} von ${a.length}`}</span></div>
-      <div class="faecher">${a.map(k => stand[k] ? `<button data-souvenir="${k}" class="${stand[k].m == 3 ? 'glanz' : ''}">${andenken(k)}<b>${SOUVENIR[k][1]}</b><span>${SOUVENIR[k][2]}</span></button>` : `<button data-souvenir="${k}" class="fehlt" aria-label="Noch nicht gefunden: Souvenir aus ${LAENDER[k].n}">${andenken(k)}<b>?</b><span>${LAENDER[k].n}</span></button>`).join('')}</div></section>`; }).join('')}</div></div>`,
+    ${jeKontinent('samm-', a => `<div class="faecher">${a.map(k => stand[k] ? `<button data-souvenir="${k}" class="${stand[k].m == 3 ? 'glanz' : ''}">${andenken(k)}<b>${SOUVENIR[k][1]}</b><span>${SOUVENIR[k][2]}</span></button>` : `<button data-souvenir="${k}" class="fehlt" aria-label="Noch nicht gefunden: Souvenir aus ${LAENDER[k].n}">${andenken(k)}<b>?</b><span>${LAENDER[k].n}</span></button>`).join('')}</div>`)}</div></div>`,
 
   blitz: () => { const b = S.b; if (!b) return `<div class="papier gelb"><div class="seite ende"><div class="kopf" style="width:100%"><button class="x" data-go="reise" aria-label="Zurück">‹</button><h1>Blitzrunde</h1></div>
       <svg class="blitzbild" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="var(--hell)"/><path d="M58 10 24 56h22l-6 34 36-48H54Z" fill="var(--t)"/></svg>
@@ -353,7 +361,7 @@ const TUN = {
   zu() { fenster.close(); },
   blitz() { const b = {rest: 60000, p: 0, falsch: [], stapel: [], a: null}; blitzFrage(b); los({v: 'blitz', b}); },
   hinweis() { S.d.h++; zeige(true); },
-  naechste() { const q = S.q; if (++q.i < q.f.length) return zeige(); if (q.a.filter(x => x == 0).length >= MED[q.m].ab) { q.neu = !stand[S.k]; merke(S.k, q.m); merkeTag(); } los({v: 'ende'}); }
+  naechste() { const q = S.q; if (++q.i < q.f.length) return zeige(); if (q.a.filter(x => x == 0).length >= MED[q.m].ab) { q.neu = !stand[S.k]; merke(S.k, q.m); merkeTag(); if (q.neu) aufgeklappt.add('samm-' + kontinent(S.k)); } los({v: 'ende'}); }
 };
 document.addEventListener('click', e => {
   if (S.v == 'zufall' && !S.fest && e.target.closest('[data-ueber]')) { Erde.fertig(document.getElementById('erde'), S.k); return losDa(); }
