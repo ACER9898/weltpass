@@ -50,13 +50,9 @@ svg{display:block}
 
 /* Karte */
 .weltseite{min-height:100%;display:flex;flex-direction:column;background:#9ad4ff;color:#0a2440;--t:#0a2440}
-.welt{position:relative;background:#5fb6f5;border-radius:0 0 28px 28px;height:clamp(250px,50vh,620px);flex:none;overflow:hidden;touch-action:none;cursor:grab}
-.welt>svg{width:100%;height:100%}
-.welt>svg path{fill:#eaf5ff;stroke:#5f93bd;stroke-width:.6;vector-effect:non-scaling-stroke}
-.welt>svg circle{fill:#f6f3f7;stroke:#6c8299;stroke-width:1;vector-effect:non-scaling-stroke;r:var(--r)}
-.welt>svg .offen{fill:#ff5f86;stroke:#8f1238}
-.welt>svg .m1{fill:var(--bronze);stroke:#6d3a14}.welt>svg .m2{fill:var(--silber);stroke:#444f61}.welt>svg .m3{fill:var(--gold);stroke:#7a5800}
-.welt>svg .wahl{stroke:var(--ink);stroke-width:2.500}
+.weltseite{--offen:#86d18b;--bronze:#d2722f;--silber:#e6ecf6;--gold:#ffc629;--rest:#6d8fd0}
+.welt{position:relative;background:radial-gradient(circle at 50% 45%,#2c4aa8,#101f5c 75%);border-radius:0 0 28px 28px;height:clamp(250px,56vh,680px);flex:none;overflow:hidden}
+#kugel{display:block;width:100%;height:100%;touch-action:none;cursor:grab}#kugel:active{cursor:grabbing}
 .zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}
 .zoom button{width:44px;height:44px;border-radius:50%;background:#fff;font-size:24px;font-weight:600;line-height:1}
 .infokarte{position:absolute;left:10px;right:10px;bottom:10px;max-width:460px;background:#fff;border-radius:24px;padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
@@ -75,7 +71,6 @@ svg{display:block}
 .visa .leer{border:3px dashed #3a0a1b55;align-content:center;grid-template-columns:minmax(0,1fr);gap:4px;background:#ffffff40}
 .visa .leer b{font:700 20px/1.1 Fredoka,sans-serif;max-width:100%;color:var(--ink)}
 .stempel{width:100%;height:100%;overflow:visible}
-.mrz{font:600 15px/1.6 "Courier New",monospace;overflow:hidden;white-space:nowrap}
 
 /* Rundgang: die ganze Slide in der Landesfarbe */
 .tour{height:100%;display:flex;flex-direction:column;background:var(--f);color:var(--t);--hell:color-mix(in srgb,var(--f) 58%,#fff);--an:var(--t);--aus:color-mix(in srgb,var(--t) 22%,transparent)}

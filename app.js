@@ -2,7 +2,7 @@
 const app = document.getElementById('app'), tabs = document.getElementById('tabs');
 const ruhig = matchMedia('(prefers-reduced-motion: reduce)');
 const MED = [null, {n: 'Bronze', f: 3, ab: 2, t: 'Das Wichtigste'}, {n: 'Silber', f: 5, ab: 4, t: 'Gut aufgepasst'}, {n: 'Gold', f: 7, ab: 5, t: 'Für Länderprofis'}];
-const SICHT = {Europa: [408, 18, 587, 120], Asien: [542, 55, 872, 281], Afrika: [414, 107, 622, 370], Nordamerika: [13, 12, 387, 217], 'Südamerika': [233, 195, 404, 434], Ozeanien: [730, 225, 969, 411]};
+const SICHT = {Europa: [14, 54, 2.7], Asien: [88, 32, 1.35], Afrika: [18, 2, 1.45], Nordamerika: [-92, 40, 1.4], 'Südamerika': [-60, -22, 1.5], Ozeanien: [160, -18, 1.45]}; // Blick der Weltkugel: Länge, Breite, Vergrößerung
 let S = {v: 'reise'};
 const KEYS = Object.keys(LAENDER);
 let WELT = [], KARTEN = {};
@@ -225,8 +225,7 @@ const V = {
       : `<h1>Fast! Noch kein Stempel.</h1><p>${r} von ${q.f.length} richtig, du brauchst ${MED[m].ab}. Du darfst es sofort nochmal versuchen.</p><div class="reihe"><button class="btn" data-quiz="${m}">Nochmal versuchen</button><button class="btn hell" data-tour="${S.k}">Rundgang wiederholen</button></div>`}</div></div>`; },
 
   pass: () => `<div class="papier rosa"><div class="seite"><h1>Reisepass</h1><p>${geschafft()} von ${WELT.filter(x => x.c).length} Ländern der Welt gestempelt. Tippe auf ein Feld, um hinzureisen.</p>
-    ${jeKontinent('pass-', a => `<div class="visa">${a.map(k => stand[k] ? `<button data-tour="${k}" ${farben(k)}>${stempel(k)}</button>` : `<button class="leer" data-tour="${k}"><b${/\S{14}/.test(LAENDER[k].n) ? ' style="font-size:16px"' : ''}>${LAENDER[k].n}</b><span>Visum offen</span></button>`).join('')}</div>`)}
-    <p class="mrz" aria-hidden="true">P&lt;WELT&lt;&lt;REISEND&lt;&lt;${KEYS.filter(k => stand[k]).join('&lt;')}${'&lt;'.repeat(50)}</p></div></div>`,
+    ${jeKontinent('pass-', a => `<div class="visa">${a.map(k => stand[k] ? `<button data-tour="${k}" ${farben(k)}>${stempel(k)}</button>` : `<button class="leer" data-tour="${k}"><b${/\S{14}/.test(LAENDER[k].n) ? ' style="font-size:16px"' : ''}>${LAENDER[k].n}</b><span>Visum offen</span></button>`).join('')}</div>`)}</div></div>`,
 
   sammlung: () => `<div class="papier flieder"><div class="seite"><h1>Sammlung</h1><p>${geschafft()} von ${KEYS.length} Souvenirs. Jeder erste Stempel bringt eins mit, bei Gold glänzt es.</p>
     ${jeKontinent('samm-', a => `<div class="faecher">${a.map(k => stand[k] ? `<button data-souvenir="${k}" class="${stand[k].m == 3 ? 'glanz' : ''}">${andenken(k)}<b>${SOUVENIR[k][1]}</b><span>${SOUVENIR[k][2]}</span></button>` : `<button data-souvenir="${k}" class="fehlt" aria-label="Noch nicht gefunden: Souvenir aus ${LAENDER[k].n}">${andenken(k)}<b>?</b><span>${LAENDER[k].n}</span></button>`).join('')}</div>`)}</div></div>`,
@@ -246,12 +245,11 @@ const V = {
       ${weg.length ? `<h3>Das waren sie</h3><div class="verpasst">${weg.map(k => `<button data-tour="${k}">${flagge(k)}<span><b>${LAENDER[k].n}</b>${STADT(k)}</span></button>`).join('')}</div>` : ''}</div></div>`; },
 
   karte: () => { const alle = WELT.filter(x => x.c), hat = m => KEYS.filter(k => stand[k]?.m == m).length;
-    return `<div class="weltseite"><div class="welt" id="welt"><svg aria-label="Weltkarte" role="img">${WELT.filter(x => x.p).map(x => `<path d="${x.p}" data-k="${x.k}" class="${klasse(x.k)}"/>`).join('')}${WELT.filter(x => x.c && x.w < 4).map(x => `<circle cx="${x.x}" cy="${x.y}" data-k="${x.k}" class="${klasse(x.k)}"/>`).join('')}</svg>
-    <div class="zoom"><button data-z=".6" aria-label="Näher">+</button><button data-z="1.700" aria-label="Weiter weg">−</button><button data-z="0" aria-label="Ganze Welt"><svg viewBox="0 0 24 24" width="24" style="margin:auto" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg></button></div><div id="info"></div></div>
-    <div class="weltinfo"><h1>${geschafft()} von ${alle.length} Ländern</h1><div class="schluessel"><span style="--f:#ff5f86">bereisbar</span>${[1, 2, 3].map(m => `<span style="--f:var(--${MED[m].n.toLowerCase()})">${MED[m].n} ${hat(m)}</span>`).join('')}</div>
+    return `<div class="weltseite"><div class="welt" id="welt"><canvas id="kugel" role="img" aria-label="Weltkugel. Ziehen zum Drehen, antippen zum Auswählen."></canvas>
+    <div class="zoom"><button data-z="1.7" aria-label="Näher">+</button><button data-z=".6" aria-label="Weiter weg">−</button><button data-z="0" aria-label="Ganze Welt"><svg viewBox="0 0 24 24" width="24" style="margin:auto" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg></button></div><div id="info"></div></div>
+    <div class="weltinfo"><h1>${geschafft()} von ${alle.length} Ländern</h1><div class="schluessel"><span style="--f:var(--offen)">noch offen</span>${[1, 2, 3].map(m => `<span style="--f:var(--${MED[m].n.toLowerCase()})">${MED[m].n} ${hat(m)}</span>`).join('')}</div>
     <div class="kont">${Object.keys(SICHT).map(c => { const a = alle.filter(x => x.c == c), h = a.filter(x => stand[x.k]).length; return `<button data-kont="${c}"><span>${c}</span><i style="--w:${100 * h / a.length}%"></i><em>${h} / ${a.length}</em></button>`; }).join('')}</div></div></div>`; }
 };
-const klasse = k => stand[k] ? 'm' + stand[k].m : LAENDER[k] ? 'offen' : '';
 
 /* ---------- Bühnenbilder im Rundgang ---------- */
 function buehne(z, l) {
@@ -281,9 +279,9 @@ function zeige(still) {
   tabs.querySelectorAll('button').forEach(b => b.dataset.go == v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   app.innerHTML = V[v]();
   if (!still) { app.scrollTop = 0; app.focus({preventScroll: true}); }
-  if (v == 'karte') karteAn();
+  Erde.halt(); if (v == 'karte') karteAn();
   if (v == 'suche') { const f = document.getElementById('suchfeld'); f.value = S.s || ''; f.oninput = () => { S.s = f.value; suche(); }; suche(); f.focus(); }
-  Erde.halt(); if (v == 'zufall') S.fest ? zufallAn() : lose();
+  if (v == 'zufall') S.fest ? zufallAn() : lose();
   if (v == 'blitz' && S.b) { S.b.zuletzt = Date.now(); uhr = setInterval(blitzTakt, 100); }
   const reg = document.getElementById('regler');
   if (reg) reg.oninput = () => { S.tipp = +reg.value; const w = inWorten(reglerWert(S.tipp)); document.getElementById('tipp').textContent = w[0]; document.getElementById('tippe').textContent = w[1]; reg.setAttribute('aria-valuetext', w.join(' ')); };
@@ -310,41 +308,19 @@ function zufallAn() { const cv = document.getElementById('erde'), k = S.k, noch 
   if (Erde.da()) return S.fest || ruhig.matches ? ende() : Erde.dreh(cv, k, losDa);
   Erde.lade().then(() => { if (noch()) S.fest || ruhig.matches ? ende() : Erde.dreh(cv, k, losDa); }, () => { if (noch() && !S.fest) losDa(); }); }
 
-/* ---------- Weltkarte: ziehen, zoomen, antippen ---------- */
-let box = null;
+/* ---------- Weltkarte: Kugel zum Drehen, Zoomen und Antippen ---------- */
+let kugel = null;
 function karteAn() {
-  const el = document.getElementById('welt'), sv = el.querySelector('svg'), info = document.getElementById('info');
-  const mass = () => el.clientWidth / el.clientHeight;
-  const setze = () => { const a = mass(), max = Math.max(1000, 487 * a);
-    box.w = Math.min(max, Math.max(40, box.w)); const h = box.w / a;
-    box.x = box.w >= 1000 ? 500 - box.w / 2 : Math.max(0, Math.min(1000 - box.w, box.x)); box.y = h >= 487 ? 243 - h / 2 : Math.max(0, Math.min(487 - h, box.y));
-    sv.setAttribute('viewBox', `${box.x} ${box.y} ${box.w} ${h}`); sv.style.setProperty('--r', 4 * box.w / el.clientWidth + 'px'); };
-  const rahme = (r, rand = 1.08) => { const a = mass(), w = Math.max(r[2] - r[0], (r[3] - r[1]) * a) * rand; box = {w, x: (r[0] + r[2]) / 2 - w / 2, y: (r[1] + r[3]) / 2 - w / a / 2}; setze(); };
-  const welt = () => rahme([0, 0, 1000, 487], 1);
-  const zoom = (f, px = .5, py = .5) => { const h = box.w / mass(), X = box.x + px * box.w, Y = box.y + py * h, a = box.w; box.w = Math.min(Math.max(1000, 487 * mass()), Math.max(40, a * f)); box.x = X - px * box.w; box.y = Y - py * box.w / mass(); setze(); };
-  const waehle = k => { sv.querySelectorAll('.wahl').forEach(e => e.classList.remove('wahl')); info.innerHTML = ''; const x = WELT.find(e => e.k == k); if (!x) return;
-    sv.querySelectorAll(`[data-k="${k}"]`).forEach(e => e.classList.add('wahl'));
-    info.innerHTML = `<div class="infokarte auf"><div><h3>${x.n}</h3><p>${!x.c ? `Zählt hier nicht zu den ${WELT.filter(y => y.c).length} Ländern` : x.c + (stand[k] ? `, ${MED[stand[k].m].n} seit ${datum(stand[k].d)}` : LAENDER[k] ? ', bereit zur Reise' : ', kommt noch')}</p></div>${LAENDER[k] ? `<button class="btn" data-tour="${k}">${stand[k] ? 'Nochmal' : 'Losreisen'}</button>` : ''}</div>`; };
-  if (S.zoom) { const x = WELT.find(e => e.k == S.zoom); const w = Math.max(90, x.w * 2.2); rahme([x.x - w / 2, x.y - w / 2, x.x + w / 2, x.y + w / 2]); waehle(S.zoom); S.zoom = null; }
-  else if (box) setze(); else welt();
-  const p = new Map(); let weg = 0, d0 = 0;
-  const abst = () => { const [a, b] = [...p.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-  sv.onpointerdown = e => { p.set(e.pointerId, {x: e.clientX, y: e.clientY}); if (p.size == 1) weg = 0; else { weg = 99; d0 = abst(); } sv.setPointerCapture(e.pointerId); };
-  sv.onpointermove = e => { const a = p.get(e.pointerId); if (!a) return; const dx = e.clientX - a.x, dy = e.clientY - a.y, r = el.getBoundingClientRect(); a.x = e.clientX; a.y = e.clientY; weg += Math.abs(dx) + Math.abs(dy);
-    if (p.size == 1) { if (weg > 6) { box.x -= dx * box.w / r.width; box.y -= dy * box.w / r.width; setze(); } }
-    else if (p.size == 2) { const d = abst(), [m, n] = [...p.values()]; if (d > 10) zoom(d0 / d, ((m.x + n.x) / 2 - r.left) / r.width, ((m.y + n.y) / 2 - r.top) / r.height); d0 = d; } };
-  sv.onpointercancel = e => p.delete(e.pointerId);
-  sv.onpointerup = e => { p.delete(e.pointerId); if (p.size == 1) weg = 99; if (p.size || weg > 6) return;
-    const r = el.getBoundingClientRect(), f = box.w / r.width, X = box.x + (e.clientX - r.left) * f, Y = box.y + (e.clientY - r.top) * f;
-    let k = document.elementFromPoint(e.clientX, e.clientY)?.dataset?.k;
-    if (!k || !LAENDER[k]) { let m = 20 * f; for (const x of WELT) if (x.c && (x.w < 4 || (LAENDER[x.k] && !k))) { const d = Math.hypot(x.x - X, x.y - Y); if (d < (k ? 8 * f : m)) { if (!k) m = d; k = x.k; } } }
-    waehle(k); };
-  el.onwheel = e => { e.preventDefault(); const r = el.getBoundingClientRect(); zoom(Math.exp(e.deltaY * .0015), (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); };
-  app.querySelectorAll('[data-z]').forEach(b => b.onclick = () => +b.dataset.z ? zoom(+b.dataset.z) : welt());
-  app.querySelectorAll('[data-kont]').forEach(b => b.onclick = () => { rahme(SICHT[b.dataset.kont]); app.scrollTop = 0; });
-  karteAn.neu = setze;
+  const cv = document.getElementById('kugel'), info = document.getElementById('info'), ziel = S.zoom; S.zoom = null; kugel = null;
+  if (!Erde.da()) { Erde.lade().then(() => { if (cv.isConnected) { S.zoom = ziel; karteAn(); } }, () => { if (cv.isConnected) info.innerHTML = '<div class="infokarte"><p>Die Weltkugel konnte nicht geladen werden. Bitte lade die Seite neu.</p></div>'; }); return; }
+  const stil = getComputedStyle(cv), F = ['offen', 'bronze', 'silber', 'gold', 'rest'].map(n => stil.getPropertyValue('--' + n).trim());
+  const gewaehlt = k => { const x = WELT.find(e => e.k == k);
+    info.innerHTML = !k ? '' : `<div class="infokarte auf"><div>${x ? `<h3>${x.n}</h3><p>${x.c}${stand[k] ? `, ${MED[stand[k].m].n} seit ${datum(stand[k].d)}` : ', noch offen'}</p>` : `<p>Dieses Gebiet zählt hier nicht zu den ${WELT.length} Ländern.</p>`}</div>${x ? `<button class="btn" data-tour="${k}">${stand[k] ? 'Nochmal' : 'Losreisen'}</button>` : ''}</div>`; };
+  kugel = Erde.kugel(cv, {farbe: k => k == '_' ? F[4] : F[stand[k]?.m || 0], gewaehlt, ziel});
+  app.querySelectorAll('[data-z]').forEach(b => b.onclick = () => +b.dataset.z ? kugel.zoom(+b.dataset.z) : kugel.welt());
+  app.querySelectorAll('[data-kont]').forEach(b => b.onclick = () => { kugel.flug(...SICHT[b.dataset.kont]); app.scrollTop = 0; });
 }
-addEventListener('resize', () => { if (S.v == 'karte') karteAn.neu?.(); if (S.v == 'zufall' && S.fest) zufallAn(); });
+addEventListener('resize', () => { if (S.v == 'karte') kugel?.neu(); if (S.v == 'zufall' && S.fest) zufallAn(); });
 
 /* ---------- Spielzüge ---------- */
 function quizStart(m) {
