@@ -1,0 +1,30 @@
+{
+  "name": "Weltpass",
+  "short_name": "Weltpass",
+  "description": "Die ganze Welt spielerisch kennenlernen.",
+  "lang": "de",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#5e1029",
+  "theme_color": "#5e1029",
+  "icons": [
+    {
+      "src": "symbol/192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "symbol/512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "symbol/maske.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
