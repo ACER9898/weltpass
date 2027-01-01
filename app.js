@@ -58,7 +58,7 @@ const rekordLokal = () => { try { localStorage.setItem('weltpass.blitz', rekord)
 const rekordHoch = () => { if (ablage) kette = kette.then(() => ablage.doc(BLITZ).set({best: rekord})).catch(() => {}); };
 const tageLokal = () => { try { localStorage.setItem('weltpass.tage', JSON.stringify([...tage].sort())); } catch {} };
 const tageHoch = () => { if (ablage) kette = kette.then(() => ablage.doc(TAGE).set({tage: [...tage].sort()})).catch(() => {}); };
-function merkeTag() { const d = tagName(); if (tage.has(d)) return; tage.add(d); tageLokal(); tageHoch(); }
+function merkeTag() { const d = tagName(); if (tage.has(d)) return; tage.add(d); tageLokal(); tageHoch(); melde(); }
 function streak() {
   const alle = new Set([...tage, ...Object.values(stand).map(s => s.d)]), heute = alle.has(tagName());
   let n = 0; while (alle.has(tagName(n + (heute ? 0 : 1)))) n++;
@@ -93,8 +93,41 @@ const flagge = k => `<div class="flagge">${FLAGGE[k]}</div>`;
 const FLAMME = '<svg class="flamme" viewBox="0 0 40 48" aria-hidden="true"><path d="M21 1c2 9 15 15 15 29a16 16 0 0 1-32 0c0-8 5-11 6-18 4 2 6 5 6 9 5-5 6-12 5-20Z" fill="#ff7a2f"/><path d="M21 21c1 5 7 8 7 15a8 8 0 0 1-16 0c0-5 3-6 4-10 2 1 3 2 3 4 2-2 3-5 2-9Z" fill="#ffd83d"/></svg>';
 const tageText = n => n == 1 ? '1 Tag' : `${n} Tage`;
 function streakKarte() {
-  const s = streak();
-  return `<p class="streak ${s.heute ? 'an' : ''}" aria-label="${tageText(s.n)} Streak, heute ${s.heute ? 'geschafft' : 'noch offen'}" role="img">${FLAMME}${tageText(s.n)} Streak</p>`;
+  const s = streak(), an = erinnertAn(), text = `${FLAMME}${tageText(s.n)} Streak`, sagt = `${tageText(s.n)} Streak, heute ${s.heute ? 'geschafft' : 'noch offen'}`, kl = `class="streak ${s.heute ? 'an' : ''}"`;
+  return window.claude ? `<p ${kl} role="img" aria-label="${sagt}">${text}</p>`
+    : `<button ${kl} data-do="erinnern" aria-label="${sagt}. Erinnerung ist ${an ? 'an' : 'aus'}">${text}<svg class="glocke ${an ? 'an' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4Z"/><path d="M10 22h4"/></svg></button>`;
+}
+
+/* ---------- Erinnerung: .github/workflows/erinnern.yml schickt abends eine Nachricht, wenn HEUTE nicht von heute ist ---------- */
+const merk = (n, w) => { try { if (w === undefined) return localStorage.getItem('weltpass.' + n); w === null ? localStorage.removeItem('weltpass.' + n) : localStorage.setItem('weltpass.' + n, w); } catch {} };
+const erinnertAn = () => !!merk('schluessel');
+const github = (pfad, schluessel, o) => fetch(`https://api.github.com/repos/ACER9898/weltpass/actions/secrets/${pfad}`, {...o, cache: 'no-store', headers: {Authorization: `Bearer ${schluessel}`, Accept: 'application/vnd.github+json'}}).then(r => { if (!r.ok) throw r.status; return r; });
+async function hinterlege(name, wert, schluessel) { // GitHub nimmt Geheimnisse nur versiegelt an
+  const [{key, key_id}, {versiegle}] = await Promise.all([github('public-key', schluessel).then(r => r.json()), import('./siegel.js')]);
+  await github(name, schluessel, {method: 'PUT', body: JSON.stringify({encrypted_value: versiegle(wert, key), key_id})});
+}
+async function melde() {
+  const heute = tagName(), schluessel = merk('schluessel'); if (window.claude || !schluessel || !streak().heute || merk('gemeldet') == heute) return;
+  try { await hinterlege('HEUTE', heute, schluessel); merk('gemeldet', heute); } catch (e) { if (e == 401) merk('schluessel', null); } // ohne Netz: nächster Versuch beim nächsten Öffnen
+}
+async function erinnereMich(schluessel) {
+  if (await Notification.requestPermission() != 'granted') throw 'nein';
+  await github('public-key', schluessel);
+  const paar = await crypto.subtle.generateKey({name: 'ECDSA', namedCurve: 'P-256'}, true, ['sign', 'verify']), reg = await navigator.serviceWorker.ready;
+  await (await reg.pushManager.getSubscription())?.unsubscribe();
+  const abo = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: await crypto.subtle.exportKey('raw', paar.publicKey)});
+  await hinterlege('ABO', JSON.stringify({endpoint: abo.endpoint, jwk: await crypto.subtle.exportKey('jwk', paar.privateKey)}), schluessel);
+  merk('schluessel', schluessel); merk('gemeldet', null); melde();
+  reg.showNotification('Weltpass', {body: 'Die Erinnerung ist an.', icon: 'symbol/192.png'});
+}
+function zeigeErinnerung(fehler = '') {
+  const an = erinnertAn(), kann = 'PushManager' in window && 'Notification' in window;
+  fenster.style.cssText = '--f:#ffb3c4;--t:#3a0a1b';
+  fenster.innerHTML = `<div><button class="x" data-do="zu" aria-label="Schließen">×</button><h2 id="fenstertitel">Erinnerung</h2>${!kann ? '<p>Das klappt nur in der App: Lege Weltpass auf den Homebildschirm und öffne es über das Symbol.</p>'
+    : an ? '<p>Hast du gegen 22 Uhr noch kein Land geschafft, bekommst du eine Nachricht.</p><button class="btn hell" data-do="erinnernAus">Ausschalten</button>'
+    : `<p>Hast du gegen 22 Uhr noch kein Land geschafft, bekommst du eine Nachricht. Dafür braucht die App einmal einen Schlüssel von GitHub.</p><a class="btn hell" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=Weltpass&description=Erinnerung&target_name=ACER9898&expires_in=366&secrets=write">1. Schlüssel erstellen</a>
+      <input class="suchfeld" id="schluessel" type="password" autocomplete="off" aria-label="Schlüssel von GitHub" placeholder="2. Schlüssel einfügen"><button class="btn" data-do="erinnernAn">3. Einschalten</button>`}<p role="alert"><b>${fehler}</b></p></div>`;
+  if (!fenster.open) fenster.showModal();
 }
 // Der Stiefel schwebt, landet daneben (gute Wahl) oder mitten im Fettnäpfchen.
 const napfBild = g => `<svg class="napf ${g == null ? '' : g == 0 ? 'gut-aus' : 'platsch'}" viewBox="0 0 220 130" role="img" aria-label="${g == null ? 'Ein Stiefel über einem Fettnäpfchen' : g == 0 ? 'Der Stiefel steht neben dem Fettnäpfchen' : 'Der Stiefel steht im Fettnäpfchen'}">
@@ -331,6 +364,17 @@ const TUN = {
   sprich() { sprich(LAENDER[S.k].szenen[S.i]); },
   detektiv() { const k = ziehe(S.d?.k); los({v: 'detektiv', d: {k, h: 1, weg: [], ok: false, o: mische([LAENDER[k].n, ...LAENDER[k].andere])}}); },
   zu() { fenster.close(); },
+  erinnern() { zeigeErinnerung(); },
+  async erinnernAn() {
+    const f = document.getElementById('schluessel'), b = fenster.querySelector('[data-do=erinnernAn]'), w = f.value.trim(); if (!/^[\w-]+$/.test(w)) return zeigeErinnerung('Füge zuerst den Schlüssel ein.');
+    b.disabled = true; b.textContent = 'Moment …';
+    try { await erinnereMich(w); zeigeErinnerung(); zeige(true); }
+    catch (e) { zeigeErinnerung(e == 'nein' ? 'Mitteilungen sind nicht erlaubt. Du kannst sie in den iPhone-Einstellungen unter „Mitteilungen“ bei Weltpass einschalten.' : e == 401 ? 'GitHub kennt diesen Schlüssel nicht. Kopiere ihn bitte noch einmal.' : e == 403 || e == 404 ? 'Dem Schlüssel fehlt die Erlaubnis. Wähle beim Erstellen das Projekt „weltpass“ und bei „Secrets“ „Read and write“.' : 'Das hat nicht geklappt. Prüfe dein Internet und versuche es noch einmal.'); }
+  },
+  async erinnernAus() {
+    try { await github('ABO', merk('schluessel'), {method: 'DELETE'}); } catch (e) { if (![401, 403, 404].includes(e)) return zeigeErinnerung('Das hat nicht geklappt. Prüfe dein Internet und versuche es noch einmal.'); }
+    merk('schluessel', null); navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).then(a => a?.unsubscribe()).catch(() => {}); zeigeErinnerung(); zeige(true);
+  },
   blitz() { const b = {rest: 60000, p: 0, falsch: [], stapel: [], a: null}; blitzFrage(b); los({v: 'blitz', b}); },
   hinweis() { S.d.h++; zeige(true); },
   naechste() { const q = S.q; if (++q.i < q.f.length) return zeige(); if (q.a.filter(x => x == 0).length >= MED[q.m].ab) { q.neu = !stand[S.k]; merke(S.k, q.m); merkeTag(); if (q.neu) aufgeklappt.add('samm-' + kontinent(S.k)); } los({v: 'ende'}); }
@@ -354,7 +398,7 @@ let wx = null, wy = 0;
 app.addEventListener('touchstart', e => { wx = S.v == 'tour' && e.touches.length == 1 && !e.target.closest?.('input') ? e.touches[0].clientX : null; wy = e.touches[0].clientY; }, {passive: true});
 app.addEventListener('touchend', e => { if (wx == null || S.v != 'tour') return; const dx = e.changedTouches[0].clientX - wx, dy = e.changedTouches[0].clientY - wy; wx = null; if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) schritt(dx < 0 ? 1 : -1); });
 
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S.v == 'reise') zeige(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; melde(); if (S.v == 'reise') zeige(true); });
 
 /* ---------- Start ---------- */
 window.claude?.hot?.snapshot?.(() => S);
@@ -362,7 +406,7 @@ async function start(alt) {
   try { [WELT, KARTEN] = await Promise.all(['welt.json', 'karten.json'].map(u => fetch(u).then(r => { if (!r.ok) throw r.status; return r.json(); }))); }
   catch { app.innerHTML = '<p class="laedt">Die Karten konnten nicht geladen werden. Bitte lade die Seite neu.</p>'; return; }
   if (alt?.v && V[alt.v]) S = alt;
-  zeige(); verbinde().catch(() => {}); setTimeout(() => Erde.lade().catch(() => {}), 1200);
+  zeige(); melde(); verbinde().catch(() => {}); setTimeout(() => Erde.lade().catch(() => {}), 1200);
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
 }
