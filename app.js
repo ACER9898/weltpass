@@ -118,7 +118,7 @@ async function erinnereMich(schluessel) {
   const abo = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: await crypto.subtle.exportKey('raw', paar.publicKey)});
   await hinterlege('ABO', JSON.stringify({endpoint: abo.endpoint, jwk: await crypto.subtle.exportKey('jwk', paar.privateKey)}), schluessel);
   merk('schluessel', schluessel); merk('gemeldet', null); melde();
-  reg.showNotification('Weltpass', {body: 'Die Erinnerung ist an.', icon: 'symbol/192.png'});
+  reg.showNotification('Die Erinnerung ist an.', {icon: 'symbol/192.png'});
 }
 function zeigeErinnerung(fehler = '') {
   const an = erinnertAn(), kann = 'PushManager' in window && 'Notification' in window;
