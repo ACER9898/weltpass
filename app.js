@@ -62,9 +62,7 @@ function merkeTag() { const d = tagName(); if (tage.has(d)) return; tage.add(d);
 function streak() {
   const alle = new Set([...tage, ...Object.values(stand).map(s => s.d)]), heute = alle.has(tagName());
   let n = 0; while (alle.has(tagName(n + (heute ? 0 : 1)))) n++;
-  let best = 0, lauf = 0, vor = null;
-  for (const d of [...alle].sort()) { const t = Date.parse(d) / 864e5; lauf = t - vor == 1 ? lauf + 1 : 1; vor = t; best = Math.max(best, lauf); }
-  return {n, heute, best, alle};
+  return {n, heute};
 }
 async function verbinde() {
   if (!window.claude?.use) return;
@@ -95,9 +93,8 @@ const flagge = k => `<div class="flagge">${FLAGGE[k]}</div>`;
 const FLAMME = '<svg class="flamme" viewBox="0 0 40 48" aria-hidden="true"><path d="M21 1c2 9 15 15 15 29a16 16 0 0 1-32 0c0-8 5-11 6-18 4 2 6 5 6 9 5-5 6-12 5-20Z" fill="#ff7a2f"/><path d="M21 21c1 5 7 8 7 15a8 8 0 0 1-16 0c0-5 3-6 4-10 2 1 3 2 3 4 2-2 3-5 2-9Z" fill="#ffd83d"/></svg>';
 const tageText = n => n == 1 ? '1 Tag' : `${n} Tage`;
 function streakKarte() {
-  const s = streak(), wt = (new Date().getDay() + 6) % 7;
-  const woche = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((t, i) => `<i class="${i <= wt && s.alle.has(tagName(wt - i)) ? 'an' : ''}${i == wt ? ' heute' : ''}">${t}</i>`).join('');
-  return `<div class="streak ${s.heute ? 'an' : ''}">${FLAMME}<div><b>${s.n ? `${tageText(s.n)} Streak` : 'Starte deine Streak'}</b><span>${s.heute ? 'Heute ist geschafft. Bis morgen!' : s.n ? 'Schaffe heute noch ein Land.' : 'Schaffe jeden Tag ein Land.'}${s.best > s.n ? ` Rekord: ${tageText(s.best)}.` : ''}</span></div><p aria-hidden="true">${woche}</p></div>`;
+  const s = streak();
+  return `<p class="streak ${s.heute ? 'an' : ''}" aria-label="${tageText(s.n)} Streak, heute ${s.heute ? 'geschafft' : 'noch offen'}" role="img">${FLAMME}${tageText(s.n)} Streak</p>`;
 }
 // Der Stiefel schwebt, landet daneben (gute Wahl) oder mitten im Fettnäpfchen.
 const napfBild = g => `<svg class="napf ${g == null ? '' : g == 0 ? 'gut-aus' : 'platsch'}" viewBox="0 0 220 130" role="img" aria-label="${g == null ? 'Ein Stiefel über einem Fettnäpfchen' : g == 0 ? 'Der Stiefel steht neben dem Fettnäpfchen' : 'Der Stiefel steht im Fettnäpfchen'}">
@@ -164,10 +161,9 @@ function blitzTakt() {
 
 /* ---------- Ansichten ---------- */
 const V = {
-  reise: () => `<div class="start"><h1>Weltpass</h1>
+  reise: () => `<div class="start">${streakKarte()}<h1>Weltpass</h1>
     <svg class="globus" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#f0cf9a"><circle cx="100" cy="100" r="98" stroke-width="2.500"/><path d="${KARTEN.globus.netz}" stroke-width=".5" opacity=".6"/></g><path d="${KARTEN.globus.land}" fill="#f0cf9a"/></svg>
     <p class="stand">${geschafft() ? `${geschafft()} von ${KEYS.length} Ländern gestempelt` : `Dein Pass ist noch leer. ${KEYS.length} Länder warten auf dich.`}</p>
-    ${streakKarte()}
     <div class="wege">
       <button data-go="zufall"><svg viewBox="0 0 44 44"><rect x="7" y="7" width="30" height="30" rx="6"/><path d="M15 15h.01M29 15h.01M22 22h.01M15 29h.01M29 29h.01" stroke-width="5"/></svg><b>Zufallsland</b><span>Das Los wählt.</span></button>
       <button data-go="suche"><svg viewBox="0 0 44 44"><circle cx="19" cy="19" r="12"/><path d="M28 28l10 10"/></svg><b>Auswählen</b><span>Tippe ein Land ein.</span></button>
