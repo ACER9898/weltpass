@@ -12,6 +12,7 @@ Jede Ansicht ist ein Eintrag im Objekt `V` in `app.js`. `zeige()` zeichnet die a
 |---|---|---|---|
 | Startseite („Reisen“) | `V.reise` | | Start |
 | Streak | `streak`, `streakKarte`, `merkeTag` | | Streak |
+| Abend-Erinnerung | `streakKarte`, `erinnereMich`, `melde`, `zeigeErinnerung`, `TUN.erinnern…` | `sw.js` (`push`), `siegel.js`, `.github/workflows/erinnern.yml`, `.github/erinnern.mjs`; Geheimnisse `ABO` und `HEUTE` im Repository | Streak |
 | Zufallsland | `V.zufall`, `vorrat`, `ziehe`, `lose`, `losDa`, `zufallAn` | `erde.js` (`dreh`, `fertig`), `erde.json` | Zufallsland |
 | Auswählen (Suche) | `V.suche`, `suche` | `welt.json` | Stufe, Quiz, Detektiv, Suche |
 | Blitzrunde | `V.blitz`, `V.blitzende`, `blitzFrage`, `blitzTakt`, `OHNE_STADT` | `karten.json` (Umrisse), `FLAGGE` in `bilder*.js` | Blitzrunde |
@@ -21,7 +22,7 @@ Jede Ansicht ist ein Eintrag im Objekt `V` in `app.js`. `zeige()` zeichnet die a
 | Weltkarte | `V.karte`, `karteAn`, `SICHT` | `erde.js` (`kugel`, `maleKarte`), `erde.json`, `welt.json` | Karte |
 | Reisepass | `V.pass`, `stempel`, `jeKontinent` | `karten.json` (Umrisse) | Reisepass |
 | Sammlung | `V.sammlung`, `zeigeSouvenir`, `andenken`, `jeKontinent` | `souvenirs*.js` | Sammlung |
-| Spielstand | `stand`, `merke`, `lokal`, `verbinde` | `localStorage`: `weltpass.v1`, `weltpass.tage`, `weltpass.blitz` | |
+| Spielstand | `stand`, `merke`, `lokal`, `verbinde` | `localStorage`: `weltpass.v1`, `weltpass.tage`, `weltpass.blitz`; Erinnerung: `weltpass.schluessel`, `weltpass.gemeldet` | |
 | Vorlesen | `stimme`, `sprich` | Sprachcode in `SATZ` (`extras*.js`) | |
 
 Die untere Leiste und die Reihenfolge der Skripte stehen in `index.html`.

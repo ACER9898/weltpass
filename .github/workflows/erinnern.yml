@@ -1,0 +1,19 @@
+name: Erinnerung
+on:
+  schedule:
+    - cron: '53 21 * * *'
+      timezone: 'Europe/Berlin'
+  workflow_dispatch: # von Hand: schickt immer, zum Ausprobieren
+permissions:
+  contents: read
+jobs:
+  erinnern:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node .github/erinnern.mjs
+        env:
+          ABO: ${{ secrets.ABO }}
+          HEUTE: ${{ secrets.HEUTE }}
+          PROBE: ${{ github.event_name == 'workflow_dispatch' }}
